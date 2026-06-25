@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Focus ASCII Art Generator</title>
+    <style>
+            @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Orbitron:wght@700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0a0a0a;
+            color: #f8fc02;
+            font-family: 'Dancing Script', cursive;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 80px;
+            overflow-x: hidden;
+        }
+
+        /* ── Background: animated scanlines + floating particles ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(248, 252, 2, 0.015) 2px,
+                rgba(248, 252, 2, 0.015) 4px
+            );
+            pointer-events: none;
+            z-index: 0;
+            animation: scanlines 8s linear infinite;
+        }
+
+        @keyframes scanlines {
+            0%   { background-position: 0 0; }
+            100% { background-position: 0 100px; }
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 0%, rgba(248,252,2,0.07) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Canvas for floating particles ── */
+        #particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Everything above background ── */
+        .page-content {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ── Title: glitch animation ── */
+        .title-wrap {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        h1.main-title {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(1.6rem, 5vw, 2.8rem);
+            font-weight: 700;
+            color: #f8fc02;
+            letter-spacing: 0.08em;
+            position: relative;
+            display: inline-block;
+            animation: titleReveal 1s ease forwards, glitch 6s 1.2s infinite;
+            opacity: 0;
+        }
+
+        @keyframes titleReveal {
+            0%   { opacity: 0; transform: translateY(-20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes glitch {
+            0%, 92%, 100% {
+                text-shadow: none;
+                transform: translate(0);
+            }
+            93% {
+                text-shadow: -3px 0 #ff003c, 3px 0 #00f0ff;
+                transform: translate(-2px, 0);
+            }
+            94% {
+                text-shadow: 3px 0 #ff003c, -3px 0 #00f0ff;
+                transform: translate(2px, 0);
+            }
+            95% {
+                text-shadow: none;
+                transform: translate(0);
+            }
+            96% {
+                text-shadow: -2px 0 #ff003c, 2px 0 #00f0ff;
+                transform: translate(1px, 1px);
+            }
+            97% {
+                text-shadow: none;
+                transform: translate(0);
+            }
+        }
+
+        /* ── Greeting ── */
+        #greeting {
+            font-size: 0.9rem;
+            color: rgba(248, 252, 2, 0.5);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 36px;
+            animation: fadeIn 1s 0.8s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* ── Form card ── */
+        .form-card {
+            width: 100%;
+            border: 1px solid rgba(248, 252, 2, 0.25);
+            border-radius: 4px;
+            padding: 32px;
+            background: rgba(248, 252, 2, 0.03);
+            animation: fadeIn 1s 0.4s ease forwards;
+            opacity: 0;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: rgba(248, 252, 2, 0.6);
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(248, 252, 2, 0.2);
+            border-radius: 2px;
+            color: #f8fc02;
+            font-family: 'Dancing Script', cursive;
+            font-size: 1rem;
+            padding: 12px;
+            resize: vertical;
+            min-height: 90px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: rgba(248, 252, 2, 0.7);
+            box-shadow: 0 0 0 2px rgba(248, 252, 2, 0.08);
+        }
+
+        input[list] {
+            width: 100%;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(248, 252, 2, 0.2);
+            border-radius: 2px;
+            color: #f8fc02;
+            font-family: 'Dancing Script', cursive;
+            font-size: 1rem;
+            padding: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[list]:focus {
+            border-color: rgba(248, 252, 2, 0.7);
+            box-shadow: 0 0 0 2px rgba(248, 252, 2, 0.08);
+        }
+
+        /* ── Submit button ── */
+        .btn-generate {
+            width: 100%;
+            padding: 16px;
+            background: transparent;
+            border: 1px solid #f8fc02;
+            border-radius: 2px;
+            color: #f8fc02;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-generate:hover {
+            background: #f8fc02;
+            color: #0a0a0a;
+            box-shadow: 0 0 24px rgba(248, 252, 2, 0.3);
+        }
+
+        .btn-generate:active {
+            transform: scale(0.98);
+        }
+
+        /* ── Spinner overlay ── */
+        #spinner {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 10, 0.85);
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        #spinner.active {
+            display: flex;
+        }
+
+        .spinner-ring {
+            width: 56px;
+            height: 56px;
+            border: 2px solid rgba(248, 252, 2, 0.15);
+            border-top-color: #f8fc02;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner-text {
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: rgba(248, 252, 2, 0.7);
+            animation: blink 1.2s ease infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.3; }
+        }
+
+        /* ── Result section ── */
+        .result-section {
+            width: 100%;
+            margin-top: 40px;
+        }
+
+        .result-label {
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: rgba(248, 252, 2, 0.4);
+            margin-bottom: 12px;
+        }
+
+        pre#art-output {
+            background: rgba(0,0,0,0.7);
+            border: 1px solid rgba(248, 252, 2, 0.2);
+            border-radius: 2px;
+            padding: 24px;
+            color: #f8fc02;
+            font-family: monospace;
+            font-size: 0.85rem;
+            line-height: 1.2;
+            overflow-x: auto;
+            white-space: pre;
+            min-height: 60px;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="page-content">
+    <div class="title-wrap">
+        <h1 class="main-title">ASCII Art Generator</h1>
+    </div>
+    <p id="greeting"></p>
+
+    <div class="form-card">
+        <form action="/ascii-art" method="POST" id="art-form">
+            <div class="form-group">
+                <label for="text">Your text</label>
+                <textarea id="text" name="text" placeholder="Enter your text here..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="banner">Banner style</label>
+                <input list="banner-option" name="banner" id="banner" placeholder="Choose a banner..." required>
+                <datalist id="banner-option">
+                    <option value="standard">Standard</option>
+                    <option value="shadow">Shadow</option>
+                    <option value="thinkertoy">Thinkertoy</option>
+                    <option value="doom">Doom</option>
+                    <option value="slant">Slant</option>
+                    <option value="big">Big</option>
+                    <option value="starwars">Star Wars</option>
+                </datalist>
+            </div>
+
+            <button type="submit" class="btn-generate">Generate</button>
+        </form>
+    </div>
+
+    {{if .Result}}
+    <div class="result-section">
+        <p class="result-label">Output</p>
+        <pre id="art-output"></pre>
+    </div>
+    {{end}}
+</div>
+
+<!-- Spinner -->
+<div id="spinner">
+    <div class="spinner-ring"></div>
+    <p class="spinner-text">Generating...</p>
+</div>
+
+<script>
+    /* ── Greeting ── */
+    const hours = new Date().getHours();
+    document.getElementById('greeting').textContent =
+        hours < 12 ? '// good morning' :
+        hours < 18 ? '// good afternoon' :
+                     '// good evening';
+
+    /* ── Spinner on submit ── */
+    document.getElementById('art-form').addEventListener('submit', function() {
+        document.getElementById('spinner').classList.add('active');
+    });
+
+    /* ── Typewriter for ASCII art result ── */
+    {{if .Result}}
+    (function() {
+        const raw = `{{.Result}}`;
+        const el  = document.getElementById('art-output');
+        let i = 0;
+        const speed = 2;
+
+        function type() {
+            if (i < raw.length) {
+                el.textContent += raw[i];
+                i++;
+                setTimeout(type, speed);
+            }
+        }
+        type();
+    })();
+    {{end}}
+
+    /* ── Floating particles ── */
+    const canvas = document.getElementById('particles');
+    const ctx    = canvas.getContext('2d');
+
+    function resize() {
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const CHARS = ['0','1','|','/','\\','-','_','#','@','*', 'FOCUS', 'GODWIN', 'EJEME'];
+    const particles = Array.from({length: 38}, () => ({
+        x:     Math.random() * window.innerWidth,
+        y:     Math.random() * window.innerHeight,
+        speed: 0.2 + Math.random() * 0.5,
+        char:  CHARS[Math.floor(Math.random() * CHARS.length)],
+        alpha: 0.04 + Math.random() * 0.1,
+        size:  20 + Math.random() * 15
+    }));
+
+    function drawParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+            ctx.font = `bold ${p.size}px 'Dancing Script', cursive`;
+            ctx.fillStyle = `rgba(248, 252, 2, ${p.alpha})`;
+            ctx.fillText(p.char, p.x, p.y);
+            p.y += p.speed;
+            if (p.y > canvas.height + 20) {
+                p.y = -20;
+                p.x = Math.random() * canvas.width;
+                p.char = CHARS[Math.floor(Math.random() * CHARS.length)];
+            }
+        });
+        requestAnimationFrame(drawParticles);
+    }
+    drawParticles();
+</script>
+
+</body>
+</html>
